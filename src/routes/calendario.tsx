@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -30,7 +30,6 @@ export const Route = createFileRoute("/calendario")({
     if (typeof giorno === "string" && /^\d{4}-\d{2}-\d{2}$/.test(giorno)) ricerca.giorno = giorno;
     return ricerca;
   },
-  loader: ({ context }) => context.queryClient.ensureQueryData(eventiPubbliciQuery),
   head: () => ({
     meta: [
       { title: TITOLO },
@@ -45,7 +44,7 @@ export const Route = createFileRoute("/calendario")({
 });
 
 function CalendarioPage() {
-  const { data: eventi } = useSuspenseQuery(eventiPubbliciQuery);
+  const { data: eventi = [], isPending } = useQuery(eventiPubbliciQuery);
   const ricerca = Route.useSearch();
 
   const oggi = giornoKey(new Date());
@@ -143,7 +142,9 @@ function CalendarioPage() {
             {selezionato ? formatDataLunga(`${selezionato}T12:00:00Z`) : titoloMese(mese)}
           </h2>
           <div className="mt-4">
-            {elenco.length > 0 ? (
+            {isPending ? (
+              <p className="text-sm text-muted-foreground">Caricamento eventi…</p>
+            ) : elenco.length > 0 ? (
               <div className="grid gap-6 sm:grid-cols-2">
                 {elenco.map((e) => (
                   <EventCard key={e.id} evento={e} />
