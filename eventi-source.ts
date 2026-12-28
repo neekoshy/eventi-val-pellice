@@ -50,8 +50,7 @@ function isEventoAttivoOFuturo(evento: Evento, oggi: string): boolean {
 
 export async function caricaEventiPubblici(): Promise<Evento[]> {
   const eventi = righeAEventi(await getEventiApprovati());
-  const oggi = oggiInRoma();
-  return eventi.filter((evento) => isEventoAttivoOFuturo(evento, oggi));
+  return eventi; // toglie il filtro isEventoAttivoOFuturo
 }
 
 export const eventiPubbliciQuery = queryOptions({
