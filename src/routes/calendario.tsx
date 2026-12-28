@@ -50,11 +50,7 @@ function CalendarioPage() {
   const oggi = giornoKey(new Date());
   const mese = ricerca.mese ?? ricerca.giorno?.slice(0, 7) ?? oggi.slice(0, 7);
   const selezionato =
-    ricerca.giorno && ricerca.giorno.startsWith(mese)
-      ? ricerca.giorno
-      : oggi.startsWith(mese)
-        ? oggi
-        : undefined;
+    ricerca.giorno && ricerca.giorno.startsWith(mese) ? ricerca.giorno : undefined;
 
   const perGiorno = eventiPerGiorno(eventi);
   const celle = grigliaMese(mese);
@@ -138,9 +134,21 @@ function CalendarioPage() {
         </section>
 
         <section aria-live="polite">
-          <h2 className="text-xl font-semibold text-foreground first-letter:uppercase">
-            {selezionato ? formatDataLunga(`${selezionato}T12:00:00Z`) : titoloMese(mese)}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-semibold text-foreground first-letter:uppercase">
+              {selezionato ? formatDataLunga(`${selezionato}T12:00:00Z`) : titoloMese(mese)}
+            </h2>
+            {selezionato ? (
+              <Link
+                to="/calendario"
+                search={{ mese }}
+                resetScroll={false}
+                className="text-sm font-medium text-muted-foreground underline hover:text-foreground"
+              >
+                Mostra tutto il mese
+              </Link>
+            ) : null}
+          </div>
           <div className="mt-4">
             {isPending ? (
               <p className="text-sm text-muted-foreground">Caricamento eventi…</p>
