@@ -44,7 +44,7 @@ export const Route = createFileRoute("/calendario")({
 });
 
 function CalendarioPage() {
-  const { data: eventi = [], isPending } = useQuery(eventiPubbliciQuery);
+  const { data: eventi = [], isPending } = useQuery(eventiPubbliciQuery());
   const ricerca = Route.useSearch();
 
   const oggi = giornoKey(new Date());
