@@ -1,119 +1,68 @@
-export type Evento = {
-  id: string;
-  titolo: string;
-  descrizione: string | null;
-  inizio: string;
-  fine: string | null;
-  comune: string | null;
-  categoria: string | null;
-  luogo: string | null;
-  immagine: string | null;
-  inEvidenza: boolean;
-};
+import { createClient } from "@supabase/supabase-js";
 
-export type FiltriEventi = { q?: string; comune?: string; categoria?: string };
+import type { Database } from "@/integrations/supabase/types";
 
-const TZ = "Europe/Rome";
-const fmtKey = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TZ,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-const fmtLunga = new Intl.DateTimeFormat("it-IT", {
-  timeZone: TZ,
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
-const fmtOra = new Intl.DateTimeFormat("it-IT", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-const fmtParti = new Intl.DateTimeFormat("it-IT", { timeZone: TZ, day: "numeric", month: "short" });
-const fmtMese = new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", month: "long", year: "numeric" });
+import type { RigaEvento } from "./eventi-source";
 
-export function giornoKey(d: string | Date): string {
-  return fmtKey.format(typeof d === "string" ? new Date(d) : d);
-}
+const DEFAULT_SUPABASE_URL = "https://ovirhavzjzmbnirouono.supabase.co";
+const DEFAULT_PUBLISHABLE_KEY = "sb_publishable_T_checK5L1b69nhvxEecwg_MAYGLT0V";
 
-export function formatDataLunga(iso: string): string {
-  return fmtLunga.format(new Date(iso));
-}
+const COLONNE_EVENTI =
+  "id, Titolo, descrizione, inizio, fine, comune, categoria, luogo, immagine, status" as const;
 
-export function formatOra(iso: string): string {
-  return fmtOra.format(new Date(iso));
-}
+export async function leggiEventiApprovati(): Promise<RigaEvento[]> {
+  const url =
+    process.env["SUPABASE_URL"] ??
+    process.env["VITE_SUPABASE_URL"] ??
+    DEFAULT_SUPABASE_URL;
+  const key =
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ??
+    process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
+    process.env["VITE_SUPABASE_ANON_KEY"] ??
+    DEFAULT_PUBLISHABLE_KEY;
 
-export function partiData(iso: string): { giorno: string; mese: string } {
-  const parti = fmtParti.formatToParts(new Date(iso));
-  return {
-    giorno: parti.find((p) => p.type === "day")?.value ?? "",
-    mese: (parti.find((p) => p.type === "month")?.value ?? "").replace(".", ""),
-  };
-}
+  if (!url || !key) {
+    console.error("[eventi] configurazione Supabase mancante");
+    return [];
+  }
 
-function normalizza(s: string): string {
-  return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
-}
-
-export function filtraEventi(eventi: Evento[], filtri: FiltriEventi): Evento[] {
-  const q = filtri.q ? normalizza(filtri.q) : "";
-  return eventi.filter((e) => {
-    if (filtri.comune && e.comune !== filtri.comune) return false;
-    if (filtri.categoria && e.categoria !== filtri.categoria) return false;
-    if (!q) return true;
-    const testo = normalizza(
-      [e.titolo, e.descrizione, e.luogo, e.comune, e.categoria].filter(Boolean).join(" "),
-    );
-    return testo.includes(q);
+  const supabase = createClient<Database>(url, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) {
+          h.delete("Authorization");
+        }
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
   });
-}
 
-export function eventiFuturi(eventi: Evento[], oggi: string): Evento[] {
-  return eventi
-    .filter((e) => giornoKey(e.fine ?? e.inizio) >= oggi)
-    .sort((a, b) => a.inizio.localeCompare(b.inizio));
-}
+  const { data, error } = await supabase
+    .from("Eventi" as any)
+    .select(COLONNE_EVENTI)
+    .in("status", ["approved", "published"])
+    .order("inizio", { ascending: false, nullsFirst: false })
+    .limit(2000);
 
-export function valoriDistinti(eventi: Evento[], campo: "comune" | "categoria"): string[] {
-  const valori = new Set<string>();
-  for (const e of eventi) {
-    const v = e[campo];
-    if (v) valori.add(v);
+  if (error) {
+    console.error(`[eventi] lettura fallita: ${error.code} ${error.message}`);
+    return [];
   }
-  return [...valori].sort((a, b) => a.localeCompare(b, "it"));
-}
 
-export function eventiPerGiorno(eventi: Evento[]): Map<string, Evento[]> {
-  const mappa = new Map<string, Evento[]>();
-  for (const e of eventi) {
-    const k = giornoKey(e.inizio);
-    const lista = mappa.get(k);
-    if (lista) lista.push(e);
-    else mappa.set(k, [e]);
-  }
-  return mappa;
-}
-
-function parseMese(mese: string): { anno: number; m: number } {
-  const [a, m] = mese.split("-");
-  return { anno: Number(a), m: Number(m) };
-}
-
-export function spostaMese(mese: string, delta: number): string {
-  const { anno, m } = parseMese(mese);
-  const d = new Date(Date.UTC(anno, m - 1 + delta, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
-export function titoloMese(mese: string): string {
-  const { anno, m } = parseMese(mese);
-  return fmtMese.format(new Date(Date.UTC(anno, m - 1, 1)));
-}
-
-export function grigliaMese(mese: string): (string | null)[] {
-  const { anno, m } = parseMese(mese);
-  const vuoti = (new Date(Date.UTC(anno, m - 1, 1)).getUTCDay() + 6) % 7;
-  const giorni = new Date(Date.UTC(anno, m, 0)).getUTCDate();
-  const celle: (string | null)[] = Array.from({ length: vuoti }, () => null);
-  for (let g = 1; g <= giorni; g++) celle.push(`${mese}-${String(g).padStart(2, "0")}`);
-  return celle;
+  return ((data ?? []) as any[]).map((r) => ({
+    id: r.id,
+    Titolo: r.Titolo ?? null,
+    descrizione: r.descrizione ?? null,
+    inizio: r.inizio ?? "",
+    fine: r.fine ?? null,
+    comune: r.comune ?? null,
+    categoria: r.categoria ?? null,
+    luogo: r.luogo ?? null,
+    immagine: r.immagine ?? null,
+    in_evidenza: false,
+    status: r.status,
+  }));
 }
