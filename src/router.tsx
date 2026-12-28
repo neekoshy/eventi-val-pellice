@@ -1,29 +1,15 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter as createTanStackRouter } from "@tanstack/react-router";
+import { NextResponse } from "next/server";
+import { leggiFinestraEventi1000 } from "@/utes/lib/eventi.server"; // adatta al path reale
 
-import { routeTree } from "./routeTree.gen";
+export const dynamic = "force-dynamic";
 
-export function getRouter() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 60_000,
-      },
-    },
-  });
-
-  const router = createTanStackRouter({
-    routeTree,
-    context: { queryClient },
-    scrollRestoration: true,
-    defaultPreload: "intent",
-  });
-
-  return router;
-}
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: ReturnType<typeof getRouter>;
+export async function GET() {
+  try {
+    const payload = await leggiFinestraEventi1000();
+    return NextResponse.json(payload);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Errore lettura finestra eventi";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
