@@ -41,12 +41,11 @@ export async function leggiEventiApprovati(): Promise<RigaEvento[]> {
   });
 
   const { data, error } = await supabase
-    .from("events")
+    .from("events") // ⚠️ Se le tue 1.647 righe sono in "Eventi", qui va cambiato il mapping
     .select(COLONNE_EVENTS)
-    .eq("status", "published")
-    .order("starts_at", { ascending: true, nullsFirst: false })
-    .limit(1000);
-
+    .in("status", ["approved", "published"])
+    .order("starts_at", { ascending: false, nullsFirst: false })
+    .limit(2000);
   if (error) {
     console.error(`[eventi] lettura fallita: ${error.code} ${error.message}`);
     return [];
