@@ -41,14 +41,9 @@ export function PosterLightbox({ src, alt, onClose }: PosterLightboxProps) {
         <img
           src={src}
           alt={alt}
-          className="max-h-[85vh] w-auto rounded object-contain"
+          className="max-h-[85vh] max-w-full w-auto rounded object-contain"
         />
       </div>
-    </div>
-  );
-}
-      </div>
-      <Mountains className="h-20 opacity-60" />
     </div>
   );
 }
