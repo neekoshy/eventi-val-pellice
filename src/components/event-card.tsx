@@ -41,7 +41,7 @@ export function PosterLightbox({ src, alt, onClose }: PosterLightboxProps) {
         <img
           src={src}
           alt={alt}
-          className="max-h-[85vh] max-w-full w-auto rounded object-contain"
+          className="max-h-[85vh] w-auto max-w-full rounded object-contain"
         />
       </div>
     </div>
