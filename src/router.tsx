@@ -1,15 +1,18 @@
-import { NextResponse } from "next/server";
-import { leggiFinestraEventi1000 } from "@/utes/lib/eventi.server"; // adatta al path reale
+import { createRouter } from "@tanstack/react-router";
+import { routeTree } from "./routeTree.gen";
 
-export const dynamic = "force-dynamic";
+export function getRouter() {
+  const router = createRouter({
+    routeTree,
+    defaultPreload: "intent",
+    scrollRestoration: true,
+  });
 
-export async function GET() {
-  try {
-    const payload = await leggiFinestraEventi1000();
-    return NextResponse.json(payload);
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Errore lettura finestra eventi";
-    return NextResponse.json({ error: message }, { status: 500 });
+  return router;
+}
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: ReturnType<typeof getRouter>;
   }
 }
