@@ -6,19 +6,19 @@ export function GlobalPosterLightbox() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (!target || target.tagName !== "IMG") return;
+      if (!target) return;
 
-      const img = target as HTMLImageElement;
+      const img = (target.tagName === "IMG" ? target : target.closest("img")) as HTMLImageElement | null;
+      if (!img) return;
 
-      // Ignora loghi, icone o immagini molto piccole
-      if (img.hasAttribute("data-no-lightbox")) return;
-      if (img.naturalWidth < 120 || img.width < 60) return;
-
-      // Ignora il clic se si sta già cliccando dentro la lightbox
+      if (img.closest("[data-no-lightbox]")) return;
       if (img.closest("[data-poster-lightbox]")) return;
 
-      const src = img.currentSrc || img.src;
+      const src = img.currentSrc || img.getAttribute("src") || "";
       if (!src) return;
+
+      const width = img.clientWidth || img.naturalWidth || 0;
+      if (width > 0 && width < 48) return;
 
       e.preventDefault();
       e.stopPropagation();
@@ -29,7 +29,6 @@ export function GlobalPosterLightbox() {
       if (e.key === "Escape") setActive(null);
     };
 
-    // Usa capture: true così intercetta il clic anche dentro <Link> o card cliccabili
     document.addEventListener("click", onClick, true);
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -47,7 +46,7 @@ export function GlobalPosterLightbox() {
       aria-modal="true"
       aria-label={active.alt}
       onClick={() => setActive(null)}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
     >
       <div
         onClick={(e) => e.stopPropagation()}
