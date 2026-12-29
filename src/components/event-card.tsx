@@ -16,7 +16,6 @@ export function EventCard({ evento }: EventCardProps) {
           <img
             src={evento.immagine}
             alt={titolo}
-            data-no-lightbox
             className="h-full w-full object-cover"
           />
         </div>
